@@ -1,0 +1,110 @@
+﻿<Window x:Class="StereoImageCropper.Cs.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:StereoImageCropper"
+        mc:Ignorable="d"
+        Title="ステレオ画像クロッパー(微調整ソフト)"
+        Width="1200" Height="900"
+        MinWidth="850" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        AllowDrop="True"
+        PreviewDragOver="Window_PreviewDragOver"
+        Drop="Window_Drop"
+        KeyDown="Window_KeyDown"
+        Loaded="Window_Loaded">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 上部ステータスバー -->
+        <Border Grid.Row="0" Background="#F0F0F0" Padding="10">
+            <TextBlock x:Name="InfoLabel"
+                       Text="画像を読み込んでください (D&amp;Dまたは自動読み込み)"
+                       FontSize="14"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center"/>
+        </Border>
+
+        <!-- 中央プレビュー領域 -->
+        <Grid Grid.Row="1" Background="LightGray">
+            <TextBlock x:Name="PlaceholderText"
+                       Text="ここに2枚の画像を同時にドラッグ＆ドロップ"
+                       FontSize="16"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"/>
+
+            <Viewbox Stretch="Uniform" StretchDirection="DownOnly" Margin="8">
+                <Image x:Name="PreviewImage"
+                       RenderOptions.BitmapScalingMode="HighQuality"/>
+            </Viewbox>
+        </Grid>
+
+        <!-- 下部コントロールパネル -->
+        <StackPanel Grid.Row="2" Margin="6">
+
+            <!-- クロップ設定 -->
+            <GroupBox Header="クロップ設定" Padding="8">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <UniformGrid Rows="4" Columns="2" Width="220">
+                        <RadioButton x:Name="RbOuter" Content="端同士" IsChecked="True" Margin="4,2"/>
+                        <RadioButton x:Name="RbInner" Content="内側同士" Margin="4,2"/>
+                        <RadioButton x:Name="RbLeftLeft" Content="左辺同士" Margin="4,2"/>
+                        <RadioButton x:Name="RbRightRight" Content="右辺同士" Margin="4,2"/>
+                        <RadioButton x:Name="RbTLBR" Content="左上/右下" Margin="4,2"/>
+                        <RadioButton x:Name="RbBLTR" Content="左下/右上" Margin="4,2"/>
+                        <RadioButton x:Name="RbTopTop" Content="上辺同士" Margin="4,2"/>
+                        <RadioButton x:Name="RbBotBot" Content="下辺同士" Margin="4,2"/>
+                    </UniformGrid>
+
+                    <StackPanel VerticalAlignment="Center" Margin="24,0,0,0">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,8">
+                            <TextBlock Text="ピクセル数:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBox x:Name="CropAmountField"
+                                     Text="10"
+                                     Width="65"
+                                     TextAlignment="Right"
+                                     LostFocus="CropAmountField_LostFocus"/>
+                        </StackPanel>
+                        <Button Content="クロップ実行"
+                                Width="110" Height="30"
+                                Click="CropExecuteBtn_Click"/>
+                    </StackPanel>
+                </StackPanel>
+            </GroupBox>
+
+            <!-- 画像変形・操作 -->
+            <GroupBox Header="画像変形・操作" Padding="6" Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Button Content="左90°回転" Width="100" Height="28" Margin="4,0" Click="RotateLeftBtn_Click"/>
+                    <Button Content="右90°回転" Width="100" Height="28" Margin="4,0" Click="RotateRightBtn_Click"/>
+                    <Button Content="左右入れ替え" Width="110" Height="28" Margin="4,0" Click="SwapBtn_Click"/>
+                    <Button Content="数値を0に" Width="100" Height="28" Margin="4,0" Click="ZeroBtn_Click"/>
+                </StackPanel>
+            </GroupBox>
+
+            <!-- 履歴・保存 -->
+            <GroupBox Header="履歴・保存" Padding="6" Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <Button Content="Undo" Width="90" Height="28" Margin="4,0" Click="UndoBtn_Click"/>
+                    <Button Content="Redo" Width="90" Height="28" Margin="4,0" Click="RedoBtn_Click"/>
+                    <Button Content="初期化" Width="90" Height="28" Margin="4,0" Click="ResetBtn_Click"/>
+                    <Button Content="PNG一括保存" Width="115" Height="28" Margin="4,0" Click="SaveBtn_Click"/>
+                </StackPanel>
+            </GroupBox>
+
+            <!-- バージョン表記 -->
+            <TextBlock x:Name="VersionLabel"
+                       HorizontalAlignment="Right"
+                       Margin="0,4,4,0"
+                       Foreground="#555555"/>
+        </StackPanel>
+    </Grid>
+
+</Window>
