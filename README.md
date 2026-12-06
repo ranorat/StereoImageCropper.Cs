@@ -1,0 +1,1 @@
+# StereoImageCropper.Cs
