@@ -12,9 +12,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="Resources\Images\**\*">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
+    <EmbeddedResource Include="LICENSE.txt" />
+    <EmbeddedResource Include="Resources\Images\**\*" />
   </ItemGroup>
 
 </Project>

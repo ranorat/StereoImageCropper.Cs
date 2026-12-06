@@ -5,11 +5,14 @@ using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 
+using System.Reflection;
+using System.Windows.Controls;
+
 namespace StereoImageCropper.Cs;
 
 public partial class MainWindow : Window
 {
-    private const string AppVersion = "1.0.4";
+    private const string AppVersion = "1.0.5";
 
     private BitmapSource? _currentImage;
     private BitmapSource? _originalImage1;
@@ -176,26 +179,50 @@ public partial class MainWindow : Window
     {
         try
         {
-            string baseDir = AppContext.BaseDirectory;
-            string fullPath1 = Path.Combine(baseDir, relativePath1);
-            string fullPath2 = Path.Combine(baseDir, relativePath2);
+            var raw1 = LoadEmbeddedBitmap(relativePath1);
+            var raw2 = LoadEmbeddedBitmap(relativePath2);
 
-            if (!File.Exists(fullPath1) || !File.Exists(fullPath2))
+            if (raw1 is null || raw2 is null)
             {
                 InfoLabel.Text = $"初期画像リソース ({relativePath1} / {relativePath2}) が見つかりません。画像をドロップしてください。";
                 return;
             }
 
-            var raw1 = LoadBitmapFromFile(fullPath1);
-            var raw2 = LoadBitmapFromFile(fullPath2);
-
-            string name1 = Path.GetFileNameWithoutExtension(fullPath1);
-            string name2 = Path.GetFileNameWithoutExtension(fullPath2);
+            string name1 = Path.GetFileNameWithoutExtension(relativePath1);
+            string name2 = Path.GetFileNameWithoutExtension(relativePath2);
             InitStereoImages(raw1, raw2, $"{name1}_{name2}");
         }
         catch (Exception ex)
         {
             MessageBox.Show(this, $"リソース読み込みエラー: {ex.Message}", "エラー", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private static BitmapImage? LoadEmbeddedBitmap(string relativePath)
+    {
+        // 例: "Resources/Images/image1.png" -> ".Resources.Images.image1.png"
+        string normalizedSuffix = "." + relativePath.Replace('\\', '.').Replace('/', '.').TrimStart('.');
+
+        var assembly = Assembly.GetExecutingAssembly();
+        string[] resourceNames = assembly.GetManifestResourceNames();
+
+        string? resourceName = resourceNames
+            .FirstOrDefault(name => name.EndsWith(normalizedSuffix, StringComparison.OrdinalIgnoreCase));
+
+        if (resourceName is null) return null;
+
+        Stream? stream = assembly.GetManifestResourceStream(resourceName);
+        if (stream is null) return null;
+
+        using (stream)
+        {
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.StreamSource = stream;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
         }
     }
 
@@ -330,4 +357,88 @@ public partial class MainWindow : Window
         PreviewImage.Source = StereoDotPainter.BuildCombinedWithDots(leftWithDot, rightWithDot);
         InfoLabel.Text = $"【現在の状態】 1枚あたり: {w}×{h} px | 結合: {_currentImage.PixelWidth}×{h} px (履歴: {_historyManager.Count}件)";
     }
+
+    private void VersionLabel_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        ShowLicenseDialog();
+    }
+
+    private void ShowLicenseDialog()
+    {
+        string licenseText = LoadEmbeddedLicenseText();
+
+        var dialog = new Window
+        {
+            Title = $"ライセンス情報 - StereoImageCropper.Cs v{AppVersion}",
+            Width = 640,
+            Height = 460,
+            MinWidth = 420,
+            MinHeight = 300,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this,
+            Background = System.Windows.Media.Brushes.White
+        };
+
+        var rootGrid = new Grid { Margin = new Thickness(14) };
+        rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var licenseBox = new TextBox
+        {
+            Text = licenseText,
+            IsReadOnly = true,
+            IsReadOnlyCaretVisible = true,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            FontFamily = new System.Windows.Media.FontFamily("Consolas, Meiryo, sans-serif"),
+            FontSize = 13,
+            Padding = new Thickness(10),
+            BorderBrush = System.Windows.Media.Brushes.Silver,
+            BorderThickness = new Thickness(1)
+        };
+        Grid.SetRow(licenseBox, 0);
+
+        var closeButton = new Button
+        {
+            Content = "閉じる",
+            Width = 100,
+            Height = 30,
+            Margin = new Thickness(0, 10, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            IsDefault = true,
+            IsCancel = true
+        };
+        closeButton.Click += (_, _) => dialog.Close();
+        Grid.SetRow(closeButton, 1);
+
+        rootGrid.Children.Add(licenseBox);
+        rootGrid.Children.Add(closeButton);
+        dialog.Content = rootGrid;
+
+        dialog.ShowDialog();
+    }
+
+    private static string LoadEmbeddedLicenseText()
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        string? resourceName = assembly
+            .GetManifestResourceNames()
+            .FirstOrDefault(name => name.EndsWith("LICENSE.txt", StringComparison.OrdinalIgnoreCase));
+
+        if (resourceName is null)
+        {
+            return "MIT License\n\nCopyright (c) 2026 ranorat\n\nLICENSE.txt リソースが見つかりませんでした。";
+        }
+
+        using Stream? stream = assembly.GetManifestResourceStream(resourceName);
+        if (stream is null)
+        {
+            return "ライセンス情報を読み込めませんでした。";
+        }
+
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
 }
